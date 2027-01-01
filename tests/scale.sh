@@ -13,5 +13,6 @@ check_size() {
 
 check_size dev 100 10000
 check_size full 10000 1000000
+./tests/skew.sh
 check_size small 3 57
 ./tests/statements.sh

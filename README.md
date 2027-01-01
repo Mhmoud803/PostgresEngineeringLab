@@ -157,6 +157,30 @@ compares the ordered results. It sends a copy of the query with `LIMIT 49`
 to a test connection and requires a failure for account 1. It then reruns
 the unchanged query. See the [captured transcript](results/smoke.txt).
 
+## Scale fixtures
+
+After `./scripts/start.sh`, choose one command. Each **replaces all account
+and statement rows** in the marked lab. Finish active experiments first.
+The small and scale seeds are independent and leave debit data intact.
+
+| Command | Accounts | Entries | Purpose |
+| --- | ---: | ---: | --- |
+| `./scripts/seed.sh small` | 3 | 57 | Statement correctness |
+| `./scripts/seed.sh dev` | 100 | 10,000 | Reduced development run |
+| `./scripts/seed.sh full` | 10,000 | 1,000,000 | Full workload |
+
+The [generator](sql/generate-history.sql) assigns explicit ascending IDs.
+Change the `assignments` and `postings` expressions to vary ownership and
+timestamps independently. Load notices include the mode, target counts,
+seed, UTC origin and elapsed milliseconds from truncation through count
+checks, excluding commit. See [sample loads](results/scale.txt).
+Only the generator and compact evidence belong in Git. Keep exports in
+the ignored `data/` directory.
+
+Run `./tests/scale.sh` to check all three sizes and finish on the small
+fixture with the statement checks. Run `./scripts/smoke.sh` to restore
+the small fixture and verify it at any time.
+
 ## Verify and stop
 
 Run the startup, adoption and reset checks with a separate Compose project

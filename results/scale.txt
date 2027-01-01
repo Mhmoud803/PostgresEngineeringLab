@@ -1,0 +1,7 @@
+PostgreSQL 18.7, ./tests/scale.sh, round-robin ownership
+NOTICE:  Reduced development scale
+NOTICE:  mode=dev accounts=100 entries=10000 seed=42 origin=2026-01-01 00:00:00+00 timezone=UTC order=entry_id_ASC load_ms=56.8
+PASS dev accounts=100 entries=10000
+NOTICE:  mode=full accounts=10000 entries=1000000 seed=42 origin=2026-01-01 00:00:00+00 timezone=UTC order=entry_id_ASC load_ms=5716.7
+PASS full accounts=10000 entries=1000000
+PASS small accounts=3 entries=57

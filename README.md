@@ -73,6 +73,59 @@ and `public.accounts`. It checks all four are empty before committing.
 An error rolls everything back. Definitions, constraints, indexes, metadata
 and unrelated tables remain in place. Reset never creates a marker.
 
+## Small statement fixture
+
+Use this synthetic dataset to check the 50-entry boundary, account isolation
+and empty statements. Each build produces the same three accounts and 57
+entries. Both active accounts have credits and debits in integer EGP minor
+units (piastres). No amount is zero.
+
+| Account | Entries | Entry IDs | Posting times (UTC) |
+| --- | ---: | --- | --- |
+| 1 | 55 | 1–55 | All at 09:00 on 2026-01-01 |
+| 2 | 2 | 56, 57 | 09:00 on 2026-01-02 and 2026-01-03 respectively |
+| 3 | 0 | None | No history |
+
+All 55 entries for account 1 tie across the cutoff. With larger IDs winning
+ties, the first 50 should run from 55 down to 6, leaving IDs 1–5 out.
+Sorting by timestamp alone cannot determine which five to exclude. Both
+entries for account 2 are newer, so a missing account filter is visible.
+Account 3 distinguishes an empty statement from a missing account.
+The seed inserts even IDs before odd IDs for account 1 and 57 before 56
+for account 2. Always specify the desired order when reading rows.
+
+### Seed or rebuild
+
+After startup, stop active experiments. **This replaces every row in
+`public.accounts` and `public.statement_entries`.** Run the same command
+from the repository root for the first seed and each rebuild.
+
+```sh
+docker compose exec -T postgres sh -c 'exec psql -X -v ON_ERROR_STOP=1 -h /var/run/postgresql -U "$POSTGRES_USER" -d postgres_lab' < sql/small-fixture.sql
+```
+
+The [seed](sql/small-fixture.sql) checks for `postgres_lab` and locks and
+verifies the existing lab marker. It never creates or repairs a marker.
+It locks both statement tables exclusively and rebuilds them in one
+transaction. An external foreign key blocks the rebuild. Errors roll back
+all changes. Balances, debit attempts, metadata and unrelated tables stay
+intact. Use only a dedicated synthetic lab. The full reset also clears
+concurrency data.
+
+### Check the fixture
+
+Run the [20 assertions](tests/small-fixture.sql) after seeding. The client
+mounts both directories read-only so psql can include the actual seed.
+The suite checks the current rows, rebuilds inside a transaction, compares
+complete rows, constraints and indexes, then rolls back its changes.
+
+```sh
+docker compose run --rm --no-deps -v "$PWD/sql:/lab/sql:ro" -v "$PWD/tests:/lab/tests:ro" postgres \
+  sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" exec psql -X -v ON_ERROR_STOP=1 -h postgres -U "$POSTGRES_USER" -d postgres_lab -f /lab/tests/small-fixture.sql'
+```
+
+Expect `All 20 small fixture tests passed.` and `ROLLBACK`.
+
 ## Verify and stop
 
 Run the startup, adoption and reset checks with a separate Compose project

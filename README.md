@@ -5,6 +5,106 @@ This lab studies two questions for a digital wallet. **All records are synthetic
 - **Latest 50 transfers.** How can we fetch one account's newest 50 entries quickly? Sort by `posted_at DESC, entry_id DESC` so larger IDs win timestamp ties. Compare the read benefit of each index with its storage and insert costs.
 - **Two concurrent debits.** Two requests each try to spend EGP 800 from a balance of EGP 1,000. Can both be approved? Check the recorded decisions as well as the final balance. Two stale writes can leave EGP 200 even when both requests were approved.
 
+## Start the lab
+
+Use Bash 4+, standard shell tools (including awk), Docker and Docker Compose v2
+with `up --wait --wait-timeout`. Start the Docker daemon first. The PostgreSQL 18
+image provides the server and clients. No host database, client or published
+port is needed.
+
+From the repository root, create a private, untracked `.env` **only if it does
+not already exist**. Replace the placeholder with a unique local password.
+Keep the original settings for an existing volume.
+
+```dotenv
+POSTGRES_USER=lab
+POSTGRES_DB=postgres_lab
+POSTGRES_PASSWORD=replace_with_a_unique_local_password
+```
+
+```sh
+./scripts/start.sh
+```
+
+Startup waits up to 60 seconds for the Compose health check, connects over
+the container's local socket and runs `SELECT 1`. It checks the server major
+version and the actual database name. On a new project volume it checks for
+an empty database, applies [the schema](sql/schema.sql) and writes the
+`POSTGRES_ENGINEERING_LAB` marker to `public.lab_metadata` in one transaction.
+On subsequent starts it validates the tables, column types, required columns,
+constraint definitions and marker without reapplying the schema or resetting data.
+
+### Existing volumes and Issue #3 labs
+
+An existing volume is never automatically marked. First confirm that the
+Compose project and its volume belong to this disposable lab. Inspect the
+database and its tables before choosing either initialization command.
+
+```sh
+docker compose up -d --wait --wait-timeout 60 postgres
+docker compose exec -T postgres sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres_lab' <<'SQL'
+SELECT current_database(), current_user;
+\dt public.*
+SQL
+```
+
+- For a known **unmarked Issue #3 lab**, run `./scripts/start.sh --adopt` once.
+  It verifies the existing application schema before adding the marker.
+  Adoption authorizes future resets of all rows in the four tables.
+- For a verified **empty** lab volume, including an interrupted first setup,
+  run `./scripts/start.sh --init-empty` once. This refuses a nonempty schema.
+- If the database is unfamiliar, incomplete or contains real data, stop.
+  Neither option repairs an existing marker. Use ordinary startup thereafter.
+
+## Reset synthetic fixtures
+
+**Warning: this deletes every row in all four fixture tables.** Stop active
+experiments first and run this only on a dedicated synthetic lab.
+
+```sh
+./scripts/reset.sh
+```
+
+Reset requires a running service. It checks that `current_database()` is
+exactly `postgres_lab` and locks the metadata table to verify exactly one
+valid marker. In the same transaction it locks and truncates only
+`public.debit_attempts`, `public.balance_test`, `public.statement_entries`
+and `public.accounts`. It checks all four are empty before committing.
+An error rolls everything back. Definitions, constraints, indexes, metadata
+and unrelated tables remain in place. Reset never creates a marker.
+
+## Verify and stop
+
+Run the startup, adoption and reset checks with a separate Compose project
+and a new volume. The suite removes only its own test resources on exit.
+
+```sh
+./tests/setup.sh
+```
+
+To run the 31 constraint tests against the running lab, use the command
+below. Their fixtures and temporary helpers are rolled back.
+
+```sh
+docker compose exec -T postgres sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres_lab' < tests/constraints.sql
+```
+
+Stop the service and retain the volume with `docker compose stop postgres`.
+
+### Troubleshooting
+
+- **Configuration or login failure.** Check all three variables and the
+  original credentials for the volume. Editing `.env` does not change an
+  initialized database's users or passwords.
+- **Readiness timeout.** Check `docker compose ps` and
+  `docker compose logs --tail 50 postgres`, then retry startup.
+- **Missing marker or incompatible schema.** Confirm the project and volume.
+  Follow the existing-volume instructions only if the lab is yours. Compare
+  the schema with `sql/schema.sql` before attempting any manual repairs.
+- **Lock timeout or dependent table.** Finish active transactions and check
+  foreign keys from other tables. The reset never follows dependencies to
+  clear unrelated tables.
+
 ## Add an experiment
 
 Copy the [experiment template](docs/experiment-template.md) into the relevant folder under [experiments](experiments/). Start with the [tied timestamps example](experiments/plans-and-indexes/tied-timestamps.md) for a runnable check that needs no tables.

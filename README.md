@@ -126,6 +126,22 @@ docker compose run --rm --no-deps -v "$PWD/sql:/lab/sql:ro" -v "$PWD/tests:/lab/
 
 Expect `All 20 small fixture tests passed.` and `ROLLBACK`.
 
+### Read the latest 50
+
+Pass a bigint account ID to [the statement query](sql/latest-50.sql).
+It returns the entry ID, posting timestamp and signed amount in piastres.
+After seeding the small fixture, run
+
+```sh
+docker compose exec -T postgres sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres_lab -v account_id=1' < sql/latest-50.sql
+./tests/statements.sh
+```
+
+The test compares counts and IDs in server order against
+[fixed expectations](tests/expected-statements.txt), including unknown
+account 99999. It repeats the checks with ascending insertion order inside
+rolled-back transactions. The existing fixture stays intact.
+
 ## Verify and stop
 
 Run the startup, adoption and reset checks with a separate Compose project

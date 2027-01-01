@@ -181,6 +181,33 @@ Run `./tests/scale.sh` to check all three sizes and finish on the small
 fixture with the statement checks. Run `./scripts/smoke.sh` to restore
 the small fixture and verify it at any time.
 
+### Full history distribution
+
+Every fifth entry belongs to account 1. Account 2 gets the first 12
+remaining entries. Cycle the rest over accounts 3–9,999 in ascending
+order, so the first 228 ordinary accounts each receive one extra entry.
+
+| Population | Account IDs | Entries per account | Total entries |
+| --- | --- | ---: | ---: |
+| Heavy | 1 | 200,000 | 200,000 |
+| Light | 2 | 12 | 12 |
+| Ordinary | 3–230 | 81 | 18,468 |
+| Ordinary | 231–9,999 | 80 | 781,520 |
+| Empty | 10,000 | 0 | 0 |
+
+Use account 3 as the ordinary example. The newest 100 heavy entries
+share the final timestamp. The latest 50 IDs should descend from
+1,000,000 to 999,755 in steps of five. Development mode keeps the same
+rules with account 100 empty and 2,000 heavy entries.
+
+```sh
+./scripts/seed.sh full
+./tests/skew.sh
+```
+
+The [skew test](tests/skew.sql) checks every account including the empty
+one. Its shell runner also checks the actual statement query's output.
+
 ## Verify and stop
 
 Run the startup, adoption and reset checks with a separate Compose project

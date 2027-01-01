@@ -58,11 +58,25 @@ BEGIN
     ORDER BY id;
 
     -- Keep ownership and posting rules separate from IDs and signed piastres.
-    WITH assignments AS (
-        SELECT id, 1 + (id - 1) % account_target AS owner_id
+    WITH numbered AS (
+        -- Every fifth ID belongs to account 1. Number the remaining IDs
+        -- consecutively to give account 2 the first 12 non-heavy entries.
+        SELECT id, id - id / 5 AS nonheavy_no
         FROM generate_series(1, entry_target) AS entries(id)
+    ), assignments AS (
+        SELECT id, CASE
+            WHEN id % 5 = 0 THEN 1
+            WHEN nonheavy_no <= 12 THEN 2
+            -- Round robin from account 3. Reserve the final account as empty.
+            ELSE 3 + (nonheavy_no - 13) % (account_target - 3)
+        END AS owner_id
+        FROM numbered
     ), postings AS (
-        SELECT id, owner_id, origin + (id - 1) * INTERVAL '1 second' AS posted
+        -- Move just the final 100 heavy postings to the last second.
+        SELECT id, owner_id, origin + (CASE
+            WHEN owner_id = 1 AND id > entry_target - 500 THEN entry_target
+            ELSE id
+        END - 1) * INTERVAL '1 second' AS posted
         FROM assignments
     )
     INSERT INTO public.statement_entries (entry_id, account_id, posted_at, amount_minor)

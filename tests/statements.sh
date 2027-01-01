@@ -2,6 +2,12 @@
 set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/../scripts/common.sh"
 
+case "$*" in
+    "") wrong_limit=false ;;
+    --wrong-limit) wrong_limit=true ;;
+    *) fail "Usage: tests/statements.sh [--wrong-limit]" ;;
+esac
+
 # Preserve the server's row order. Count even unexpected rows beyond the limit.
 statement_ids() {
     local account=$1 layout=$2
@@ -16,7 +22,12 @@ TRUNCATE ONLY public.statement_entries;
 INSERT INTO public.statement_entries SELECT * FROM saved ORDER BY entry_id;
 SQL
         fi
-        cat sql/latest-50.sql || exit 1
+        if $wrong_limit; then
+            # Change only the stream sent to this test connection.
+            sed 's/^LIMIT 50;$/LIMIT 49;/' sql/latest-50.sql || exit 1
+        else
+            cat sql/latest-50.sql || exit 1
+        fi
         if [[ $layout == reordered ]]; then echo 'ROLLBACK;'; fi
     } | lab_psql -At -v "account_id=$account" | awk -F '|' -v account="$account" '
         NF != 3 { exit 1 }

@@ -142,6 +142,105 @@ The test compares counts and IDs in server order against
 account 99999. It repeats the checks with ascending insertion order inside
 rolled-back transactions. The existing fixture stays intact.
 
+### Repeat the statement smoke test
+
+Both commands start the lab and **replace all statement data** with the
+small fixture. Use a dedicated lab with no active experiments.
+
+```sh
+./scripts/smoke.sh
+./tests/repeat-smoke.sh
+```
+
+The second command runs the first twice, records both exit statuses and
+compares the ordered results. It sends a copy of the query with `LIMIT 49`
+to a test connection and requires a failure for account 1. It then reruns
+the unchanged query. See the [captured transcript](results/smoke.txt).
+
+## Scale fixtures
+
+After `./scripts/start.sh`, choose one command. Each **replaces all account
+and statement rows** in the marked lab. Finish active experiments first.
+The small and scale seeds are independent and leave debit data intact.
+
+| Command | Accounts | Entries | Purpose |
+| --- | ---: | ---: | --- |
+| `./scripts/seed.sh small` | 3 | 57 | Statement correctness |
+| `./scripts/seed.sh dev` | 100 | 10,000 | Reduced development run |
+| `./scripts/seed.sh full` | 10,000 | 1,000,000 | Full workload |
+
+The [generator](sql/generate-history.sql) assigns explicit ascending IDs.
+Change the `assignments` and `postings` expressions to vary ownership and
+timestamps independently. Load notices include the mode, target counts,
+seed, UTC origin and elapsed milliseconds from truncation through count
+checks, excluding commit. See [sample loads](results/scale.txt).
+Only the generator and compact evidence belong in Git. Keep exports in
+the ignored `data/` directory.
+
+Run `./tests/scale.sh` to check all three sizes and finish on the small
+fixture with the statement checks. Run `./scripts/smoke.sh` to restore
+the small fixture and verify it at any time.
+
+### Full history distribution
+
+Every fifth entry belongs to account 1. Account 2 gets the first 12
+remaining entries. Cycle the rest over accounts 3–9,999 in ascending
+order, so the first 228 ordinary accounts each receive one extra entry.
+
+| Population | Account IDs | Entries per account | Total entries |
+| --- | --- | ---: | ---: |
+| Heavy | 1 | 200,000 | 200,000 |
+| Light | 2 | 12 | 12 |
+| Ordinary | 3–230 | 81 | 18,468 |
+| Ordinary | 231–9,999 | 80 | 781,520 |
+| Empty | 10,000 | 0 | 0 |
+
+Use account 3 as the ordinary example. The newest 100 heavy entries
+share the final timestamp. The latest 50 IDs should descend from
+1,000,000 to 999,755 in steps of five. Development mode keeps the same
+rules with account 100 empty and 2,000 heavy entries.
+
+```sh
+./scripts/seed.sh full
+./tests/skew.sh
+```
+
+The [skew test](tests/skew.sql) checks every account including the empty
+one. Its shell runner also checks the actual statement query's output.
+
+### Validate and reproduce full history
+
+Run the read-only validator on a full load. It checks totals, all cohort
+sizes, the latest tie, orphan rows, zero movements, posting bounds and
+both ordered SHA-256 fingerprints in one repeatable-read snapshot. It
+prints [the distribution](results/distribution.csv) as CSV on stdout.
+A broken rule produces an error on stderr and a nonzero exit status.
+
+```sh
+./scripts/seed.sh full
+./scripts/validate-history.sh
+./tests/history.sh
+```
+
+The last command **replaces statement data three times**. A copy of the
+generator with amount seed 43 must fail the statement fingerprint check.
+Two normal full rebuilds must then match the same reference fingerprints
+and produce identical CSV. The test leaves the second valid full load
+in place. See [the captured runs](results/history.txt).
+
+For the reference dataset, account and entry IDs start at 1 and increase
+by one. Posting times advance one second per entry from 2026-01-01
+00:00:00 UTC through 2026-01-12 13:46:39 UTC, with the heavy tie described
+above. The amount magnitude in piastres is
+`1 + (37 * entry_id + 42) % 100000`. Every third entry is negative.
+
+The [validator](tests/validate-history.sql) hashes each table separately.
+It uses primary-key order, UTF-8, tab-separated fields and an LF after
+each row. Accounts use ID and display name. Entries use entry ID, account
+ID, posting time in Unix microseconds and signed amount. The references
+were cross-checked with ordered PostgreSQL text exports and `sha256sum`.
+The in-memory aggregation is sized for this million-row lab.
+
 ## Verify and stop
 
 Run the startup, adoption and reset checks with a separate Compose project

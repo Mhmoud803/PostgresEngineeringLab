@@ -1,0 +1,20 @@
+# Local credentials
+.env
+.env.*
+!.env.example
+.pgpass
+.pg_service.conf
+secrets/
+*.key
+*.pem
+
+# PostgreSQL data directories and local volume mounts
+pgdata/
+postgres-data/
+volumes/
+
+# Generated fixtures and database exports. Keep small results in Git.
+/data/
+generated/
+*.dump
+*.sql.gz

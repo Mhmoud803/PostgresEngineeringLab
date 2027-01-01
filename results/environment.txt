@@ -1,0 +1,28 @@
+                                                      version
+--------------------------------------------------------------------------------------------------------------------
+ PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+        server_version         | major_version | version_matches
+-------------------------------+---------------+-----------------
+ 18.7 (Debian 18.7-1.pgdg13+5) |            18 | t
+(1 row)
+
+              name               |  value  |       source       |                                             short_desc
+---------------------------------+---------+--------------------+----------------------------------------------------------------------------------------------------
+ effective_cache_size            | 4GB     | default            | Sets the planner's assumption about the total size of the data caches.
+ maintenance_work_mem            | 64MB    | default            | Sets the maximum memory to be used for maintenance operations.
+ max_connections                 | 100     | configuration file | Sets the maximum number of concurrent connections.
+ max_parallel_workers            | 8       | default            | Sets the maximum number of parallel workers that can be active at one time.
+ max_parallel_workers_per_gather | 2       | default            | Sets the maximum number of parallel processes per executor node.
+ max_worker_processes            | 8       | default            | Maximum number of concurrent worker processes.
+ min_parallel_index_scan_size    | 512kB   | default            | Sets the minimum amount of index data for a parallel scan.
+ min_parallel_table_scan_size    | 8MB     | default            | Sets the minimum amount of table data for a parallel scan.
+ parallel_setup_cost             | 1000    | default            | Sets the planner's estimate of the cost of starting up worker processes for parallel query.
+ parallel_tuple_cost             | 0.1     | default            | Sets the planner's estimate of the cost of passing each tuple (row) from worker to leader backend.
+ random_page_cost                | 4       | default            | Sets the planner's estimate of the cost of a nonsequentially fetched disk page.
+ seq_page_cost                   | 1       | default            | Sets the planner's estimate of the cost of a sequentially fetched disk page.
+ shared_buffers                  | 128MB   | configuration file | Sets the number of shared memory buffers used by the server.
+ TimeZone                        | Etc/UTC | configuration file | Sets the time zone for displaying and interpreting time stamps.
+ work_mem                        | 4MB     | default            | Sets the maximum memory to be used for query workspaces.
+(15 rows)

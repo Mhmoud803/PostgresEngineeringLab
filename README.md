@@ -142,6 +142,21 @@ The test compares counts and IDs in server order against
 account 99999. It repeats the checks with ascending insertion order inside
 rolled-back transactions. The existing fixture stays intact.
 
+### Repeat the statement smoke test
+
+Both commands start the lab and **replace all statement data** with the
+small fixture. Use a dedicated lab with no active experiments.
+
+```sh
+./scripts/smoke.sh
+./tests/repeat-smoke.sh
+```
+
+The second command runs the first twice, records both exit statuses and
+compares the ordered results. It sends a copy of the query with `LIMIT 49`
+to a test connection and requires a failure for account 1. It then reruns
+the unchanged query. See the [captured transcript](results/smoke.txt).
+
 ## Verify and stop
 
 Run the startup, adoption and reset checks with a separate Compose project

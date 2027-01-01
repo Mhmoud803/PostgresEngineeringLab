@@ -208,6 +208,39 @@ rules with account 100 empty and 2,000 heavy entries.
 The [skew test](tests/skew.sql) checks every account including the empty
 one. Its shell runner also checks the actual statement query's output.
 
+### Validate and reproduce full history
+
+Run the read-only validator on a full load. It checks totals, all cohort
+sizes, the latest tie, orphan rows, zero movements, posting bounds and
+both ordered SHA-256 fingerprints in one repeatable-read snapshot. It
+prints [the distribution](results/distribution.csv) as CSV on stdout.
+A broken rule produces an error on stderr and a nonzero exit status.
+
+```sh
+./scripts/seed.sh full
+./scripts/validate-history.sh
+./tests/history.sh
+```
+
+The last command **replaces statement data three times**. A copy of the
+generator with amount seed 43 must fail the statement fingerprint check.
+Two normal full rebuilds must then match the same reference fingerprints
+and produce identical CSV. The test leaves the second valid full load
+in place. See [the captured runs](results/history.txt).
+
+For the reference dataset, account and entry IDs start at 1 and increase
+by one. Posting times advance one second per entry from 2026-01-01
+00:00:00 UTC through 2026-01-12 13:46:39 UTC, with the heavy tie described
+above. The amount magnitude in piastres is
+`1 + (37 * entry_id + 42) % 100000`. Every third entry is negative.
+
+The [validator](tests/validate-history.sql) hashes each table separately.
+It uses primary-key order, UTF-8, tab-separated fields and an LF after
+each row. Accounts use ID and display name. Entries use entry ID, account
+ID, posting time in Unix microseconds and signed amount. The references
+were cross-checked with ordered PostgreSQL text exports and `sha256sum`.
+The in-memory aggregation is sized for this million-row lab.
+
 ## Verify and stop
 
 Run the startup, adoption and reset checks with a separate Compose project

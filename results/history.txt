@@ -1,0 +1,20 @@
+NOTICE:  mode=full accounts=10000 entries=1000000 seed=43 origin=2026-01-01 00:00:00+00 timezone=UTC order=entry_id_ASC load_ms=5869.9
+Changed amount seed exit=3
+PASS statement fingerprint mismatch detected
+NOTICE:  mode=full accounts=10000 entries=1000000 seed=42 origin=2026-01-01 00:00:00+00 timezone=UTC order=entry_id_ASC load_ms=5890.7
+psql:/lab/tests/validate-history.sql:33: NOTICE:  PASS no orphans or zero movements, posting range 2026-01-01 00:00:00+00 to 2026-01-12 13:46:39+00
+psql:/lab/tests/skew.sql:47: NOTICE:  PASS heavy=200000 light=12 ordinary=799988 empty=0
+psql:/lab/tests/skew.sql:47: NOTICE:  PASS newest 100 heavy entries tied, all previous entries older
+psql:/lab/tests/validate-history.sql:62: NOTICE:  PASS accounts_sha256=f9b1dd71a26850c134f3c63ac47bda290c03be2db816b8c1a931d15f57e0695c entries_sha256=2313c92c6d5c33418fc814a5e54c3728dadbd2f88b9e0de267189118a7fe45c0
+PASS full rebuild 1
+NOTICE:  mode=full accounts=10000 entries=1000000 seed=42 origin=2026-01-01 00:00:00+00 timezone=UTC order=entry_id_ASC load_ms=5924.2
+psql:/lab/tests/validate-history.sql:33: NOTICE:  PASS no orphans or zero movements, posting range 2026-01-01 00:00:00+00 to 2026-01-12 13:46:39+00
+psql:/lab/tests/skew.sql:47: NOTICE:  PASS heavy=200000 light=12 ordinary=799988 empty=0
+psql:/lab/tests/skew.sql:47: NOTICE:  PASS newest 100 heavy entries tied, all previous entries older
+psql:/lab/tests/validate-history.sql:62: NOTICE:  PASS accounts_sha256=f9b1dd71a26850c134f3c63ac47bda290c03be2db816b8c1a931d15f57e0695c entries_sha256=2313c92c6d5c33418fc814a5e54c3728dadbd2f88b9e0de267189118a7fe45c0
+PASS full rebuild 2
+cohort,first_id,last_id,accounts,entries,min_entries,max_entries,first_utc,last_utc
+heavy,1,1,1,200000,200000,200000,2026-01-01 00:00:04+00,2026-01-12 13:46:39+00
+light,2,2,1,12,12,12,2026-01-01 00:00:00+00,2026-01-01 00:00:13+00
+ordinary,3,9999,9997,799988,80,81,2026-01-01 00:00:15+00,2026-01-12 13:46:38+00
+empty,10000,10000,1,0,0,0,,
